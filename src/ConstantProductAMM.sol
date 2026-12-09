@@ -105,10 +105,7 @@ contract ConstantProductAMM {
             liquidity = _sqrt(amount0 * amount1) - MINIMUM_LIQUIDITY;
             _mint(address(0), MINIMUM_LIQUIDITY); // permanently locked
         } else {
-            liquidity = _min(
-                (amount0 * _totalSupply) / _reserve0,
-                (amount1 * _totalSupply) / _reserve1
-            );
+            liquidity = _min((amount0 * _totalSupply) / _reserve0, (amount1 * _totalSupply) / _reserve1);
         }
         require(liquidity > 0, "AMM: INSUFFICIENT_LIQUIDITY_MINTED");
         _mint(to, liquidity);
@@ -161,20 +158,16 @@ contract ConstantProductAMM {
         uint256 balance0 = IERC20Minimal(token0).balanceOf(address(this));
         uint256 balance1 = IERC20Minimal(token1).balanceOf(address(this));
 
-        uint256 amount0In = balance0 > _reserve0 - amount0Out
-            ? balance0 - (_reserve0 - amount0Out)
-            : 0;
-        uint256 amount1In = balance1 > _reserve1 - amount1Out
-            ? balance1 - (_reserve1 - amount1Out)
-            : 0;
+        uint256 amount0In = balance0 > _reserve0 - amount0Out ? balance0 - (_reserve0 - amount0Out) : 0;
+        uint256 amount1In = balance1 > _reserve1 - amount1Out ? balance1 - (_reserve1 - amount1Out) : 0;
         require(amount0In > 0 || amount1In > 0, "AMM: INSUFFICIENT_INPUT_AMOUNT");
 
         // k must not decrease after fees: (b0*1000 - in0*3) * (b1*1000 - in1*3) >= r0*r1*1000^2
         uint256 balance0Adjusted = balance0 * FEE_DENOMINATOR - amount0In * FEE_NUMERATOR;
         uint256 balance1Adjusted = balance1 * FEE_DENOMINATOR - amount1In * FEE_NUMERATOR;
         require(
-            balance0Adjusted * balance1Adjusted >=
-                uint256(_reserve0) * uint256(_reserve1) * FEE_DENOMINATOR * FEE_DENOMINATOR,
+            balance0Adjusted * balance1Adjusted
+                >= uint256(_reserve0) * uint256(_reserve1) * FEE_DENOMINATOR * FEE_DENOMINATOR,
             "AMM: K"
         );
 
@@ -188,10 +181,7 @@ contract ConstantProductAMM {
 
     /// @notice Force reserves to match the pool's actual token balances.
     function sync() external lock {
-        _update(
-            IERC20Minimal(token0).balanceOf(address(this)),
-            IERC20Minimal(token1).balanceOf(address(this))
-        );
+        _update(IERC20Minimal(token0).balanceOf(address(this)), IERC20Minimal(token1).balanceOf(address(this)));
     }
 
     /// @notice Recover tokens sent to the pool outside of mint/swap accounting.
@@ -205,10 +195,7 @@ contract ConstantProductAMM {
     //////////////////////////////////////////////////////////////*/
 
     function _update(uint256 balance0, uint256 balance1) private {
-        require(
-            balance0 <= type(uint112).max && balance1 <= type(uint112).max,
-            "AMM: OVERFLOW"
-        );
+        require(balance0 <= type(uint112).max && balance1 <= type(uint112).max, "AMM: OVERFLOW");
         reserve0 = uint112(balance0);
         reserve1 = uint112(balance1);
         emit Sync(reserve0, reserve1);
